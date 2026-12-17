@@ -1,15 +1,15 @@
 #!/bin/sh
 # Install oops from GitHub releases:
-#   curl -fsSL https://raw.githubusercontent.com/OWNER/oops/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/IYAD-2011/oops/main/install.sh | sh
 #
 # Environment:
 #   OOPS_VERSION      e.g. 0.1.0 (default: latest)
 #   OOPS_INSTALL_DIR  where to put the binary (default: ~/.local/bin)
-#   OOPS_REPO         GitHub repo, default OWNER/oops
+#   OOPS_REPO         GitHub repo, default IYAD-2011/oops
 #   OOPS_BASE_URL     directory containing the release files (mirrors, testing)
 set -eu
 
-REPO="${OOPS_REPO:-OWNER/oops}"
+REPO="${OOPS_REPO:-IYAD-2011/oops}"
 VERSION="${OOPS_VERSION:-latest}"
 DEST="${OOPS_INSTALL_DIR:-$HOME/.local/bin}"
 

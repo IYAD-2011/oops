@@ -6,8 +6,8 @@
   "files": ["bin", "README.md", "LICENSE"],
   "keywords": ["undo", "rm", "trash", "cli", "safety", "oops"],
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/OWNER/oops.git" },
-  "homepage": "https://github.com/OWNER/oops#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/IYAD-2011/oops.git" },
+  "homepage": "https://github.com/IYAD-2011/oops#readme",
   "engines": { "node": ">=16" },
   "os": ["linux", "darwin", "win32"]
 }

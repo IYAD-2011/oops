@@ -10,4 +10,4 @@ oops                           # take it back
 ```
 
 Prebuilt binaries for Windows (x64), Linux and macOS (x64 and arm64); no Rust needed.
-Full documentation: https://github.com/OWNER/oops#readme
+Full documentation: https://github.com/IYAD-2011/oops#readme
