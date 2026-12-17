@@ -62,9 +62,14 @@ pub fn sweep(days: u64, dry: bool) -> io::Result<(usize, u64)> {
             }
             let path = Path::new(p);
             // Only ever delete inside the trash, even if the log was edited by hand.
-            if !path.starts_with(&trash) {
-                eprintln!("oops: skipping '{p}': outside the trash directory");
-                continue;
+            // The check resolves `..` and symlinks; a plain prefix test would not.
+            match store::inside_trash(path, &trash) {
+                Ok(true) => {}
+                Err(err) if err.kind() == io::ErrorKind::NotFound => continue, // already gone
+                _ => {
+                    eprintln!("oops: skipping '{p}': outside the trash directory");
+                    continue;
+                }
             }
             bytes += size_of(path);
             if !dry {

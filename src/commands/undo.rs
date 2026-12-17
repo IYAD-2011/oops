@@ -60,6 +60,18 @@ fn exists(p: &Path) -> bool {
     fs::symlink_metadata(p).is_ok()
 }
 
+/// History is a plain text file; never trust it to name paths outside the trash.
+fn ensure_in_trash(p: &Path) -> io::Result<()> {
+    match store::inside_trash(p, &store::trash_dir()?) {
+        Ok(true) => Ok(()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()), // nothing there; callers report it
+        _ => Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("history entry points outside the oops trash ('{}'); refusing", p.display()),
+        )),
+    }
+}
+
 fn undo_entry(e: &Entry) -> io::Result<String> {
     let orig = Path::new(&e.orig);
     match e.op.as_str() {
@@ -71,6 +83,7 @@ fn undo_entry(e: &Entry) -> io::Result<String> {
                     format!("backup of '{}' is missing, cannot restore", e.orig),
                 ));
             }
+            ensure_in_trash(stored)?;
             if exists(orig) {
                 return Err(io::Error::new(
                     io::ErrorKind::AlreadyExists,
@@ -86,6 +99,9 @@ fn undo_entry(e: &Entry) -> io::Result<String> {
         }
         "mv" => {
             let dest = Path::new(&e.dest);
+            if !e.over.is_empty() {
+                ensure_in_trash(Path::new(&e.over))?;
+            }
             if !exists(dest) {
                 return Err(io::Error::new(
                     io::ErrorKind::NotFound,

@@ -55,7 +55,7 @@ fn default_base() -> Option<PathBuf> {
 }
 
 /// `fs::canonicalize`, minus the `\\?\` prefix Windows adds (when it is safe to drop).
-fn canon(p: &Path) -> io::Result<PathBuf> {
+pub fn canon(p: &Path) -> io::Result<PathBuf> {
     fs::canonicalize(p).map(simplify)
 }
 
@@ -85,6 +85,23 @@ fn strip_verbatim(s: &str) -> Option<String> {
     } else {
         None
     }
+}
+
+/// True only if `path` lives strictly inside `trash` after every `..` and every
+/// symlink in its parent directories is resolved. A lexical `starts_with` is not
+/// enough: `trash/../../x` and `trash/link-to-elsewhere/x` both pass it.
+/// The final component is never followed, so a symlink in the trash is judged
+/// by where it sits, not by where it points. `trash` must already be canonical.
+/// A parent directory that no longer exists is reported as `NotFound`.
+pub fn inside_trash(path: &Path, trash: &Path) -> io::Result<bool> {
+    use std::path::Component;
+    if path.components().any(|c| matches!(c, Component::ParentDir | Component::CurDir)) {
+        return Ok(false);
+    }
+    let (Some(parent), Some(_name)) = (path.parent(), path.file_name()) else {
+        return Ok(false);
+    };
+    Ok(canon(parent)?.starts_with(trash))
 }
 
 /// `*` matches any run of characters and `?` exactly one.
@@ -351,7 +368,11 @@ mod tests {
     #[test]
     fn expand_one_expands_only_real_wildcards() {
         let root = tmp("glob");
-        for f in ["b.txt", "a.txt", "c.log", "*.weird"] {
+        let mut files = vec!["b.txt", "a.txt", "c.log"];
+        if !cfg!(windows) {
+            files.push("*.weird"); // '*' is not a legal file name character on Windows
+        }
+        for f in files {
             fs::write(root.join(f), "").unwrap();
         }
         let r = root.to_str().unwrap();
@@ -362,7 +383,8 @@ mod tests {
         );
         // No match: unchanged, so the caller reports a normal "no such file".
         assert_eq!(expand_one(&format!("{r}{sep}*.zip"), false), vec![format!("{r}{sep}*.zip")]);
-        // A file literally named like a pattern wins over expansion.
+        // A file literally named like a pattern wins over expansion (on Windows no such
+        // file can exist, and the pattern simply matches nothing: same result).
         assert_eq!(expand_one(&format!("{r}{sep}*.weird"), false), vec![format!("{r}{sep}*.weird")]);
         assert_eq!(expand_one("plain.txt", false), vec!["plain.txt".to_string()]);
         let _ = fs::remove_dir_all(&root);

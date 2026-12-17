@@ -83,6 +83,15 @@ impl Sandbox {
             .collect();
         fs::write(log, aged.join("\n") + "\n").unwrap();
     }
+    /// Hand-edit the history: point the first entry's "stored" path at `path`.
+    fn set_stored(&self, path: &str) {
+        let log = self.home.join("log.jsonl");
+        let text = fs::read_to_string(&log).unwrap();
+        let start = text.find("\"stored\":\"").unwrap() + 10;
+        let end = start + text[start..].find('"').unwrap();
+        let escaped = path.replace('\\', "\\\\");
+        fs::write(&log, format!("{}{}{}", &text[..start], escaped, &text[end..])).unwrap();
+    }
     fn oops_has_no_history(&self) -> bool {
         self.log_lines() == 0
     }
@@ -382,16 +391,56 @@ fn clean_never_deletes_outside_the_trash() {
     s.write("victim.txt", "keep me");
     s.write("a", "a");
     s.oops(&["rm", "a"]);
-    let log = s.home.join("log.jsonl");
-    let victim = s.work.join("victim.txt");
-    let text = fs::read_to_string(&log).unwrap();
-    let start = text.find("\"stored\":\"").unwrap() + 10;
-    let end = start + text[start..].find('"').unwrap();
-    fs::write(&log, format!("{}{}{}", &text[..start], victim.display().to_string().replace('\\', "\\\\"), &text[end..])).unwrap();
+    s.set_stored(s.work.join("victim.txt").to_str().unwrap());
     s.age_log(None);
     let o = s.oops(&["clean"]);
     assert!(err(&o).contains("outside the trash"), "{}", err(&o));
     assert_eq!(s.read("victim.txt"), "keep me");
+}
+
+#[test]
+fn clean_rejects_dotdot_traversal() {
+    // A path that starts with the trash directory but climbs out of it with `..`.
+    let s = Sandbox::new();
+    s.write("victim.txt", "keep me");
+    s.write("a", "a");
+    s.oops(&["rm", "a"]);
+    let sneaky = format!("{}/trash/../../work/victim.txt", s.home.display());
+    s.set_stored(&sneaky);
+    s.age_log(None);
+    let o = s.oops(&["clean", "--all"]);
+    assert!(err(&o).contains("outside the trash"), "{}", err(&o));
+    assert_eq!(s.read("victim.txt"), "keep me");
+}
+
+#[cfg(unix)]
+#[test]
+fn clean_rejects_symlink_escape() {
+    // trash/evil -> somewhere else; trash/evil/victim.txt looks like it is inside.
+    let s = Sandbox::new();
+    s.write("victim.txt", "keep me");
+    s.write("a", "a");
+    s.oops(&["rm", "a"]);
+    std::os::unix::fs::symlink(&s.work, s.home.join("trash/evil")).unwrap();
+    s.set_stored(&format!("{}/trash/evil/victim.txt", s.home.display()));
+    s.age_log(None);
+    let o = s.oops(&["clean", "--all"]);
+    assert!(err(&o).contains("outside the trash"), "{}", err(&o));
+    assert_eq!(s.read("victim.txt"), "keep me");
+}
+
+#[test]
+fn undo_refuses_history_entries_outside_the_trash() {
+    let s = Sandbox::new();
+    s.write("victim.txt", "mine");
+    s.write("a", "a");
+    s.oops(&["rm", "a"]);
+    s.set_stored(s.work.join("victim.txt").to_str().unwrap());
+    let o = s.oops(&[]);
+    assert!(!o.status.success());
+    assert!(err(&o).contains("outside the oops trash"), "{}", err(&o));
+    assert_eq!(s.read("victim.txt"), "mine", "the file must not be moved");
+    assert!(!s.exists("a"), "nothing was restored from the bogus entry");
 }
 
 #[test]
