@@ -1,0 +1,13 @@
+{
+  "name": "oops-undo",
+  "version": "0.0.0",
+  "description": "An undo button for dangerous shell commands: safe rm and mv you can take back",
+  "bin": { "oops": "bin/oops.js" },
+  "files": ["bin", "README.md", "LICENSE"],
+  "keywords": ["undo", "rm", "trash", "cli", "safety", "oops"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/OWNER/oops.git" },
+  "homepage": "https://github.com/OWNER/oops#readme",
+  "engines": { "node": ">=16" },
+  "os": ["linux", "darwin", "win32"]
+}

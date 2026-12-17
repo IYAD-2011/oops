@@ -1,0 +1,102 @@
+# oops
+
+An undo button for dangerous shell commands.
+
+`oops rm` and `oops mv` work like `rm` and `mv`, but every operation is recorded, so one word takes it back:
+
+```console
+$ oops rm -rf build/ notes.txt
+$ oops
+restored '/home/me/proj/notes.txt'
+restored '/home/me/proj/build'
+```
+
+## Install
+
+| Method | Command |
+|---|---|
+| npm (Windows, Linux, macOS) | `npm install -g oops-undo` |
+| Shell script (Linux, macOS) | `curl -fsSL https://raw.githubusercontent.com/OWNER/oops/main/install.sh \| sh` |
+| Cargo | `cargo install oops-cli` |
+| Manual | download `oops-<os>-<arch>.tar.gz` (`oops-win32-x64.zip` on Windows) from the Releases page and put `oops` on your PATH |
+
+All of them install one command: `oops`. The npm package ships prebuilt binaries (no Rust, no install scripts); the shell script verifies a SHA-256 checksum before installing.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `oops rm [-rfv] PATH...` | Moves files and directories to the oops trash instead of deleting them |
+| `oops mv [-fv] SRC... DEST` | Moves files like `mv`; a file that would be overwritten is kept so it can come back |
+| `oops` | Undoes the most recent operation |
+| `oops list` | Shows what can be undone, newest first |
+| `oops undo N` | Undoes entry N from `oops list` (1 = newest) |
+| `oops git reset --hard [COMMIT]` | Runs the reset, but first snapshots your uncommitted changes; undo restores them |
+| `oops git clean -f[dx] [PATH...]` | Like `git clean`, but files go to the oops trash instead of being deleted |
+| `oops clean [--days N \| --all] [-n]` | Permanently deletes trash older than N days (default 30); `-n` previews |
+
+One invocation is one undo step: `oops rm a b c` is restored together.
+
+### Windows notes
+
+- `cmd.exe` and PowerShell do not expand wildcards for programs, so oops expands `*` and `?` in file names itself: `oops rm *.log` works as expected.
+- Data lives in `%LOCALAPPDATA%\oops`.
+- Moving a symlink between drives needs permission to create symlinks (Developer Mode or an elevated shell); everything else works as usual.
+- Windows on ARM runs the x64 build through `cargo install oops-cli` only; there is no prebuilt arm64 package yet.
+
+## Safety rules
+
+- Undo never overwrites anything: if something now exists at the original path, oops refuses and keeps the entry so you can retry.
+- `oops rm` refuses `/`, `.`, `..` and its own storage.
+- A corrupted history log is reported, never silently rewritten.
+- Missing parent directories are recreated on restore.
+- `oops git reset --hard` is undone only if your working tree is clean at that moment, so undo can never throw away newer work. Snapshots are pinned under `refs/oops/` so `git gc` cannot drop them. Untracked files are not touched by `reset --hard`, so they are not snapshotted.
+- `oops clean` only ever deletes inside the oops trash, even if the history file is edited by hand. Cleaning is never automatic unless you set `OOPS_RETENTION_DAYS=30` (>= 1) in your environment.
+- Moves across filesystems fall back to copy + delete; the source is only removed after the copy succeeds.
+
+## Where data lives
+
+`$OOPS_HOME`, otherwise `$XDG_DATA_HOME/oops`, otherwise `~/.local/share/oops` (created with mode 0700). History is a JSON Lines file (`log.jsonl`); trashed files are under `trash/`.
+
+## Build
+
+```console
+cargo build --release   # ~400 KB binary, no dependencies
+cargo test
+```
+
+## Status
+
+v0.1: Windows (x64), Linux and macOS; `rm`, `mv`, `git reset --hard`, `git clean`, `clean`. Planned: shell completions, locking between concurrent runs, Windows arm64.
+
+The Windows build is new: it is exercised by the CI test matrix (`windows-latest`) on every push.
+
+Known limits: paths must be valid UTF-8; concurrent oops processes are not locked against each other.
+
+## License
+
+MIT
+
+## Releasing (maintainers)
+
+One-time setup (PowerShell or any shell):
+
+```sh
+node scripts/set-owner.js YOUR_GITHUB_NAME        # fills in the OWNER placeholder
+git init -b main
+git add .
+git commit -m "oops v0.1.0"
+gh repo create oops --public --source . --push    # or create the repo on github.com and: git remote add origin ...; git push -u origin main
+```
+
+1. Create an npm account, then an **automation** access token (npmjs.com -> Access Tokens). Add it to the repository as the secret `NPM_TOKEN` (Settings -> Secrets and variables -> Actions). Optional: `CARGO_REGISTRY_TOKEN` to also publish to crates.io.
+2. Check the **Actions** tab: the `ci` workflow must be green on Linux, macOS and Windows.
+3. Tag the release; the version must equal `version` in `Cargo.toml`:
+   ```sh
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+4. The `release` workflow tests, builds static binaries for Windows, Linux and macOS, creates the GitHub release with SHA-256 checksums, and publishes the npm packages (`oops-undo` plus one `oops-undo-<platform>` per binary).
+5. Verify: `npm install -g oops-undo && oops --version`.
+
+Suggested GitHub "About" text: *An undo button for dangerous shell commands: safe rm, mv, git reset --hard and git clean that you can take back.* Topics: `cli`, `rust`, `undo`, `trash`, `rm`, `git`, `safety`, `npm`.

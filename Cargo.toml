@@ -1,0 +1,26 @@
+[package]
+name = "oops-cli"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.70"
+description = "An undo button for dangerous shell commands: safe rm and mv you can take back"
+license = "MIT"
+keywords = ["cli", "undo", "trash", "rm", "safety"]
+categories = ["command-line-utilities", "filesystem"]
+
+[lib]
+name = "oops"
+path = "src/lib.rs"
+
+[[bin]]
+name = "oops"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
