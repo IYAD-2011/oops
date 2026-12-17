@@ -16,7 +16,7 @@ restored '/home/me/proj/build'
 | Method | Command |
 |---|---|
 | npm (Windows, Linux, macOS) | `npm install -g oops-undo` |
-| Shell script (Linux, macOS) | `curl -fsSL https://raw.githubusercontent.com/OWNER/oops/main/install.sh \| sh` |
+| Shell script (Linux, macOS) | `curl -fsSL https://raw.githubusercontent.com/IYAD-2011/oops/main/install.sh \| sh` |
 | Cargo | `cargo install oops-cli` |
 | Manual | download `oops-<os>-<arch>.tar.gz` (`oops-win32-x64.zip` on Windows) from the Releases page and put `oops` on your PATH |
 
@@ -82,7 +82,7 @@ MIT
 One-time setup (PowerShell or any shell):
 
 ```sh
-node scripts/set-owner.js YOUR_GITHUB_NAME        # fills in the OWNER placeholder
+node scripts/set-IYAD-2011.js YOUR_GITHUB_NAME        # fills in the IYAD-2011 placeholder
 git init -b main
 git add .
 git commit -m "oops v0.1.0"
