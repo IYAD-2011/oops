@@ -22,6 +22,8 @@ restored '/home/me/proj/build'
 
 All of them install one command: `oops`. The npm package ships prebuilt binaries (no Rust, no install scripts); the shell script verifies a SHA-256 checksum before installing.
 
+> **npm version note:** v0.1.0 was never published to npm, so `npm install -g oops-undo` **cannot download 0.1.0** — npm always installs 0.1.1 or later. If you need exactly 0.1.0, download the archives from the [v0.1.0 release](https://github.com/IYAD-2011/oops/releases/tag/v0.1.0).
+
 ## Commands
 
 | Command | What it does |
