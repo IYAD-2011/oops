@@ -82,7 +82,7 @@ MIT
 One-time setup (PowerShell or any shell):
 
 ```sh
-node scripts/set-IYAD-2011.js YOUR_GITHUB_NAME        # fills in the IYAD-2011 placeholder
+node scripts/set-owner.js YOUR_GITHUB_NAME        # fills in the OWNER placeholder
 git init -b main
 git add .
 git commit -m "oops v0.1.0"
@@ -93,8 +93,8 @@ gh repo create oops --public --source . --push    # or create the repo on github
 2. Check the **Actions** tab: the `ci` workflow must be green on Linux, macOS and Windows.
 3. Tag the release; the version must equal `version` in `Cargo.toml`:
    ```sh
-   git tag v0.1.0
-   git push origin v0.1.0
+   git tag v0.1.1
+   git push origin v0.1.1
    ```
 4. The `release` workflow tests, builds static binaries for Windows, Linux and macOS, creates the GitHub release with SHA-256 checksums, and publishes the npm packages (`oops-undo` plus one `oops-undo-<platform>` per binary).
 5. Verify: `npm install -g oops-undo && oops --version`.
