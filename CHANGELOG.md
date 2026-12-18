@@ -5,9 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Fixed
+### Changed
 
-- The release workflow can now resume a partially published release: npm packages that are already on the registry are skipped instead of failing the whole step, and the crates.io step is skipped when the crate already exists. This is what unblocks the interrupted `v0.1.0` npm publication as `v0.1.1`.
+- Bumped the version to `0.1.1` so the interrupted npm publication can complete: npm permanently forbids re-publishing `0.1.0`, and the missing pieces (`oops-undo-win32-x64` and the `oops-undo` launcher) must ship under a version number the registry has never seen. The release check also requires the git tag to equal the `Cargo.toml` version exactly, so the tag must be `v0.1.1`.
 
 ## [0.1.0] - 2026-12-17
 
@@ -25,7 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Notes
 
-- The `v0.1.0` npm publication was interrupted by a registry permissions error (`E403`): the four `oops-undo-<platform>` packages for macOS and Linux were published, but `oops-undo-win32-x64` and the `oops-undo` launcher were not. npm never allows re-publishing the same version number, so the completed distribution ships as `v0.1.1`.
+- The `v0.1.0` npm publication was interrupted by registry and infrastructure errors: the four `oops-undo-<platform>` packages for macOS and Linux were published, but `oops-undo-win32-x64` and the `oops-undo` launcher were not. npm never allows re-publishing the same version number, so the completed distribution ships as `v0.1.1`.
 
 [0.1.0]: https://github.com/IYAD-2011/oops/releases/tag/v0.1.0
 [Unreleased]: https://github.com/IYAD-2011/oops/compare/v0.1.0...HEAD
