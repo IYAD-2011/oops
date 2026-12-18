@@ -8,11 +8,14 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 
 const PLATFORMS = {
-  "linux-x64": "oops-undo-linux-x64",
-  "linux-arm64": "oops-undo-linux-arm64",
-  "darwin-x64": "oops-undo-darwin-x64",
-  "darwin-arm64": "oops-undo-darwin-arm64",
-  "win32-x64": "oops-undo-win32-x64",
+  // Scoped platform packages: npm's spam detection permanently rejects the
+  // unscoped oops-undo-win32-x64 name, so every platform binary ships under
+  // the maintainer's npm scope. Keep in sync with scripts/npm-stage.js.
+  "linux-x64": "@iyad_2011/oops-undo-linux-x64",
+  "linux-arm64": "@iyad_2011/oops-undo-linux-arm64",
+  "darwin-x64": "@iyad_2011/oops-undo-darwin-x64",
+  "darwin-arm64": "@iyad_2011/oops-undo-darwin-arm64",
+  "win32-x64": "@iyad_2011/oops-undo-win32-x64",
 };
 
 const key = `${process.platform}-${process.arch}`;

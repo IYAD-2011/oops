@@ -98,8 +98,12 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           node scripts/npm-stage.js artifacts out-npm "${GITHUB_REF_NAME#v}"
-          for d in out-npm/oops-undo-*; do (cd "$d" && npm publish --provenance --access public); done
+          failed=""
+          for d in out-npm/oops-undo-*; do
+            (cd "$d" && npm publish --provenance --access public) || failed="$failed $(basename "$d")"
+          done
           (cd out-npm/oops-undo && npm publish --provenance --access public)
+          [ -z "$failed" ] || echo "::warning::npm publish failed for:$failed — the launcher package was still published"
 
       - name: Publish to crates.io
         if: env.CARGO_REGISTRY_TOKEN != ''

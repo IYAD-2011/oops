@@ -22,7 +22,7 @@ restored '/home/me/proj/build'
 
 All of them install one command: `oops`. The npm package ships prebuilt binaries (no Rust, no install scripts); the shell script verifies a SHA-256 checksum before installing.
 
-> **npm version note:** v0.1.0 was never published to npm, so `npm install -g oops-undo` **cannot download 0.1.0** — npm always installs 0.1.1 or later. If you need exactly 0.1.0, download the archives from the [v0.1.0 release](https://github.com/IYAD-2011/oops/releases/tag/v0.1.0).
+> **npm version note:** the `oops-undo` launcher package first appeared on npm in **0.1.1** — earlier releases only ever shipped the Linux/macOS platform packages, so `npm install -g oops-undo` **cannot install 0.1.0**. If you need exactly 0.1.0, download the archives from the [v0.1.0 release](https://github.com/IYAD-2011/oops/releases/tag/v0.1.0).
 
 ## Commands
 
@@ -98,7 +98,7 @@ gh repo create oops --public --source . --push    # or create the repo on github
    git tag v0.1.0
    git push origin v0.1.0
    ```
-4. The `release` workflow tests, builds static binaries for Windows, Linux and macOS, creates the GitHub release with SHA-256 checksums, and publishes the npm packages (`oops-undo` plus one `oops-undo-<platform>` per binary).
+4. The `release` workflow tests, builds static binaries for Windows, Linux and macOS, creates the GitHub release with SHA-256 checksums, and publishes the npm packages: `oops-undo` plus one scoped `@iyad_2011/oops-undo-<platform>` package per binary (npm's spam detection rejects the unscoped platform names). If a single platform package is rejected, the launcher is still published and the step logs a warning.
 5. Verify: `npm install -g oops-undo && oops --version`.
 
 Suggested GitHub "About" text: *An undo button for dangerous shell commands: safe rm, mv, git reset --hard and git clean that you can take back.* Topics: `cli`, `rust`, `undo`, `trash`, `rm`, `git`, `safety`, `npm`.

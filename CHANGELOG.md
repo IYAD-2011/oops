@@ -13,7 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- npm distribution: v0.1.0 was never published to the npm registry (the v0.1.0 release only produced GitHub archives), so `npm install -g oops-undo` cannot download 0.1.0. npm always installs 0.1.1 or later. If you need exactly 0.1.0, download the archives from the [v0.1.0 release](https://github.com/IYAD-2011/oops/releases/tag/v0.1.0).
+- npm distribution: the `oops-undo` launcher package first appeared on npm in **0.1.1** — earlier releases only ever shipped the Linux/macOS platform packages (never the launcher), so `npm install -g oops-undo` cannot install 0.1.0. If you need exactly 0.1.0, download the archives from the [v0.1.0 release](https://github.com/IYAD-2011/oops/releases/tag/v0.1.0).
+- Windows npm distribution: npm's spam detection permanently rejects the unscoped package name `oops-undo-win32-x64` (HTTP 403 "Package name triggered spam detection", on both 0.1.0 and 0.1.1), so every platform binary now ships as a scoped package under the maintainer's npm account — `@iyad_2011/oops-undo-<platform>`. The launcher resolves them automatically; nothing changes for users. The plain-named `oops-undo-<platform>` packages published earlier are deprecated and will not be updated.
+- Release robustness: the publish step now publishes the `oops-undo` launcher even when a platform package is rejected, and logs which packages failed instead of aborting silently.
 
 ## [0.1.0] - 2026-12-17
 

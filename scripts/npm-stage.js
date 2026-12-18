@@ -19,6 +19,18 @@ const PLATFORMS = {
   "win32-x64": { os: "win32", cpu: "x64", exe: "oops.exe" },
 };
 
+// npm's spam detection permanently rejects the unscoped platform package
+// names (oops-undo-win32-x64 was rejected twice with 403 "Package name
+// triggered spam detection", while the linux/darwin siblings published
+// fine), so every platform binary ships scoped under the maintainer's npm
+// account - scoped names are exempt from that filter. The staged directory
+// keeps the plain name (a "/" cannot appear in a directory path, and the
+// release workflow globs out-npm/oops-undo-*), while package.json carries
+// the scoped name. npm/oops-undo/bin/oops.js resolves the binary by these
+// exact package names - keep the two in sync.
+const NPM_SCOPE = "@iyad_2011";
+const npmName = (key) => `${NPM_SCOPE}/oops-undo-${key}`;
+
 function cargoVersion() {
   const m = fs.readFileSync(path.join(ROOT, "Cargo.toml"), "utf8").match(/^version\s*=\s*"([^"]+)"/m);
   if (!m) throw new Error("cannot read version from Cargo.toml");
@@ -44,8 +56,8 @@ function main() {
   for (const [key, meta] of Object.entries(PLATFORMS)) {
     const bin = path.join(artifacts, `bin-${key}`, meta.exe);
     if (!fs.existsSync(bin)) continue;
-    const name = `oops-undo-${key}`;
-    const dir = path.join(out, name);
+    const name = npmName(key);
+    const dir = path.join(out, `oops-undo-${key}`);
     fs.mkdirSync(path.join(dir, "bin"), { recursive: true });
     fs.copyFileSync(bin, path.join(dir, "bin", meta.exe));
     fs.chmodSync(path.join(dir, "bin", meta.exe), 0o755);
@@ -77,10 +89,10 @@ function main() {
   fs.cpSync(path.join(ROOT, "npm/oops-undo"), dir, { recursive: true });
   fs.copyFileSync(license, path.join(dir, "LICENSE"));
   main.version = version;
-  main.optionalDependencies = Object.fromEntries(staged.map((k) => [`oops-undo-${k}`, version]));
+  main.optionalDependencies = Object.fromEntries(staged.map((k) => [npmName(k), version]));
   fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify(main, null, 2) + "\n");
 
-  console.log(`staged oops-undo@${version} with platforms: ${staged.join(", ")}`);
+  console.log(`staged oops-undo@${version} with platforms: ${staged.map(npmName).join(", ")}`);
 }
 
 main();
