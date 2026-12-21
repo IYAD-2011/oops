@@ -19,3 +19,18 @@ jobs:
         if: runner.os != 'Windows'
       - run: node scripts/npm-stage.js /dev/null /tmp/out 2>&1 | grep -q "no binaries found"
         if: runner.os != 'Windows'
+
+  shell-keys:
+    # Presses the real key binding inside bash and zsh running in a pseudo terminal.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install zsh
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y zsh
+      - run: cargo build --locked
+      - run: python3 scripts/test-shell-integration.py target/debug/oops

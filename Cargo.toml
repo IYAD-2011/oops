@@ -1,6 +1,6 @@
 [package]
 name = "oops-cli"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.70"
 description = "An undo button for dangerous shell commands: safe rm and mv you can take back"

@@ -14,6 +14,8 @@ USAGE:
     oops mv [-fv] SRC... DEST  move files; an overwritten file can be restored
     oops git reset --hard [COMMIT]   like git, but undoable (restores your changes)
     oops git clean -f[dx] [PATH...]  like git, but files go to the oops trash
+    oops shell-init <bash|zsh|powershell> [--key CHORD] [--list-key CHORD]
+                          print a snippet that binds a key (default Alt+z; Ctrl+Shift+z in PowerShell) to `oops`
     oops clean [--days N | --all] [-n]  permanently delete trash older than N days (default 30)
 
 Set OOPS_RETENTION_DAYS=30 to clean old trash automatically after rm/mv.
@@ -27,6 +29,7 @@ fn main() -> ExitCode {
         None => commands::undo::run(&[]),
         Some("rm") => commands::rm::run(&args[1..]),
         Some("mv") => commands::mv::run(&args[1..]),
+        Some("shell-init") => commands::shell_init::run(&args[1..]),
         Some("git") => commands::git::run(&args[1..]),
         Some("clean") => commands::clean::run(&args[1..]),
         Some("undo") => commands::undo::run(&args[1..]),

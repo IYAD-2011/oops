@@ -36,6 +36,7 @@ All of them install one command: `oops`. The npm package ships prebuilt binaries
 | `oops git reset --hard [COMMIT]` | Runs the reset, but first snapshots your uncommitted changes; undo restores them |
 | `oops git clean -f[dx] [PATH...]` | Like `git clean`, but files go to the oops trash instead of being deleted |
 | `oops clean [--days N \| --all] [-n]` | Permanently deletes trash older than N days (default 30); `-n` previews |
+| `oops shell-init SHELL [--key CHORD] [--list-key CHORD]` | Prints a snippet that binds a key to `oops` (default Alt+z; Ctrl+Shift+z in PowerShell); see [Keyboard shortcut](#keyboard-shortcut-optional) |
 
 One invocation is one undo step: `oops rm a b c` is restored together.
 
@@ -45,6 +46,37 @@ One invocation is one undo step: `oops rm a b c` is restored together.
 - Data lives in `%LOCALAPPDATA%\oops`.
 - Moving a symlink between drives needs permission to create symlinks (Developer Mode or an elevated shell); everything else works as usual.
 - Windows on ARM runs the x64 build through `cargo install oops-cli` only; there is no prebuilt arm64 package yet.
+
+## Keyboard shortcut (optional)
+
+Bind a key so you can undo without typing `oops`. oops never edits your shell profile on its own: `oops shell-init` only prints a snippet, and you decide where it goes.
+
+**bash / zsh (Linux, macOS)**
+
+```sh
+oops shell-init bash >> ~/.bashrc      # zsh: oops shell-init zsh >> ~/.zshrc
+```
+
+Open a new terminal, then press **Alt+z**. What you were typing is kept: bash puts it in the kill ring (Ctrl+Y pastes it back), zsh brings it back at the next prompt. On macOS Terminal enable *Settings > Profiles > Keyboard > Use Option as Meta key* (iTerm2: *Left Option key = Esc+*), otherwise Option+z types a special character instead.
+
+**PowerShell (Windows, PowerShell 7)**
+
+```powershell
+if (!(Test-Path $PROFILE)) { New-Item -ItemType File -Force $PROFILE | Out-Null }
+oops shell-init powershell | Add-Content $PROFILE
+```
+
+Open a new PowerShell window, then press **Ctrl+Shift+z**. The line you were typing is discarded. If PowerShell reports that running scripts is disabled, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once. To check that the binding is active: `Get-PSReadLineKeyHandler -Bound | Where-Object Description -like 'Run: oops*'`.
+
+**Choose your own keys**
+
+```sh
+oops shell-init bash --key ctrl+x,ctrl+o --list-key alt+l
+```
+
+`--key` is the undo key, `--list-key` adds a second key that runs `oops list`. Write a chord as `ctrl+x`, `alt+z`, `ctrl+alt+x`; separate the keys of a sequence with a comma (`ctrl+x,ctrl+o`). Limits: a terminal cannot tell Shift+key from the plain key, so Shift chords (and the default Ctrl+Shift+z) work in PowerShell only; keys the terminal itself uses (Ctrl+C, Ctrl+Z, Ctrl+S, Ctrl+Q, and Enter/Tab/Backspace aliases) are refused with an explanation. `cmd.exe` has no key binding support, so it is not supported.
+
+To remove the shortcut, delete the block between `# >>> oops shell integration` and `# <<< oops shell integration <<<` in your profile. To change it, delete the block and run `oops shell-init` again.
 
 ## Safety rules
 
@@ -69,7 +101,7 @@ cargo test
 
 ## Status
 
-v0.1: Windows (x64), Linux and macOS; `rm`, `mv`, `git reset --hard`, `git clean`, `clean`. Planned: shell completions, locking between concurrent runs, Windows arm64.
+v0.2: Windows (x64), Linux and macOS; `rm`, `mv`, `git reset --hard`, `git clean`, `clean`, `shell-init`. Planned: shell completions, locking between concurrent runs, Windows arm64.
 
 The Windows build is new: it is exercised by the CI test matrix (`windows-latest`) on every push.
 
@@ -81,24 +113,21 @@ MIT
 
 ## Releasing (maintainers)
 
-One-time setup (PowerShell or any shell):
-
-```sh
-node scripts/set-IYAD-2011.js YOUR_GITHUB_NAME        # fills in the IYAD-2011 placeholder
-git init -b main
-git add .
-git commit -m "oops v0.1.0"
-gh repo create oops --public --source . --push    # or create the repo on github.com and: git remote add origin ...; git push -u origin main
-```
-
-1. Create an npm account, then an **automation** access token (npmjs.com -> Access Tokens). Add it to the repository as the secret `NPM_TOKEN` (Settings -> Secrets and variables -> Actions). Optional: `CARGO_REGISTRY_TOKEN` to also publish to crates.io.
-2. Check the **Actions** tab: the `ci` workflow must be green on Linux, macOS and Windows.
-3. Tag the release; the version must equal `version` in `Cargo.toml`:
+1. Bump the version in `Cargo.toml` and `Cargo.lock` together (CI builds with `--locked`, which fails if they disagree), then commit and push:
    ```sh
-   git tag v0.1.0
-   git push origin v0.1.0
+   node scripts/bump-version.js X.Y.Z
+   ```
+2. Check the **Actions** tab: the `ci` workflow must be green on Linux, macOS and Windows.
+3. Tag the release; the tag must equal `vX.Y.Z` with the version in `Cargo.toml`:
+   ```sh
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
    ```
 4. The `release` workflow tests, builds static binaries for Windows, Linux and macOS, creates the GitHub release with SHA-256 checksums, and publishes the npm packages: `oops-undo` plus one scoped `@iyad_2011/oops-undo-<platform>` package per binary (npm's spam detection rejects the unscoped platform names). If a single platform package is rejected, the launcher is still published and the step logs a warning.
 5. Verify: `npm install -g oops-undo && oops --version`.
+
+Required repository secret: `NPM_TOKEN`, an npm access token that can publish new packages (a granular token needs read and write on **all** packages, because new package names cannot be selected in advance). Optional: `CARGO_REGISTRY_TOKEN` to also publish to crates.io.
+
+Never move or re-push a tag that has already been published: npm refuses to overwrite a published version. Fix the problem and release the next version instead.
 
 Suggested GitHub "About" text: *An undo button for dangerous shell commands: safe rm, mv, git reset --hard and git clean that you can take back.* Topics: `cli`, `rust`, `undo`, `trash`, `rm`, `git`, `safety`, `npm`.

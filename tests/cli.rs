@@ -610,3 +610,41 @@ fn glob_patterns_are_left_to_the_shell_on_unix() {
     assert_eq!(o.status.code(), Some(1));
     assert!(s.exists("a.txt"));
 }
+
+// ---------- shell-init ----------
+
+#[test]
+fn shell_init_prints_a_snippet_for_each_shell() {
+    let s = Sandbox::new();
+    for (shell, needle) in [("bash", "bind -m emacs"), ("zsh", "bindkey -M emacs"), ("powershell", "Set-PSReadLineKeyHandler"), ("pwsh", "Set-PSReadLineKeyHandler")] {
+        let o = s.oops(&["shell-init", shell]);
+        assert!(o.status.success(), "{shell}: {}", err(&o));
+        assert!(out(&o).contains(needle), "{shell}: {}", out(&o));
+    }
+    let o = s.oops(&["shell-init", "bash", "--key=ctrl+x,ctrl+o", "--list-key", "alt+l"]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(out(&o).contains("\\C-x\\C-o") && out(&o).contains("oops list"));
+    // The command only prints: it never creates the oops data directory.
+    assert!(!s.home.exists());
+}
+
+#[test]
+fn shell_init_rejects_bad_input_with_exit_2() {
+    let s = Sandbox::new();
+    for args in [
+        vec!["shell-init"],
+        vec!["shell-init", "fish"],
+        vec!["shell-init", "bash", "zsh"],
+        vec!["shell-init", "bash", "--key", "ctrl+shift+z"],
+        vec!["shell-init", "bash", "--key", "ctrl+z"],
+        vec!["shell-init", "bash", "--key"],
+        vec!["shell-init", "bash", "--bogus"],
+        vec!["shell-init", "bash", "--key", "alt+z", "--list-key", "alt+z"],
+    ] {
+        let o = s.oops(&args);
+        assert_eq!(o.status.code(), Some(2), "{args:?}: {}", err(&o));
+        assert!(out(&o).is_empty(), "nothing must be printed on error: {args:?}");
+    }
+    let o = s.oops(&["shell-init", "bash", "--key", "ctrl+shift+z"]);
+    assert!(err(&o).contains("--key") && err(&o).contains("Shift"), "{}", err(&o));
+}
