@@ -95,6 +95,12 @@ def scenario(shell, label, key_bytes, init_args, partial_comes_back):
         check(f"{shell} [{label}]: key press ran oops and restored the file",
               os.path.exists(f"{work}/f.txt"), out[-300:])
         check(f"{shell} [{label}]: oops printed its result", "restored" in out, out[-300:])
+        if not os.path.exists(f"{work}/f.txt"):
+            # Later checks would be meaningless (a half-received key sequence swallows
+            # the following keys, which can make them pass by accident), so say so.
+            print(f"SKIP {shell} [{label}]: follow-up checks, the key press did not work")
+            s.close()
+            return
 
         if partial_comes_back == "zle":
             out = s.send("\r")      # zsh re-inserts the half typed line at the next prompt
@@ -128,7 +134,7 @@ for sh in ["bash", "zsh"]:
         continue
     mode = "zle" if sh == "zsh" else "readline"
     scenario(sh, "default alt+z", "\x1bz", "", mode)
-    scenario(sh, "--key ctrl+x,ctrl+o", "\x18\x0f", "--key ctrl+x,ctrl+o", mode)
+    scenario(sh, "--key ctrl+x,ctrl+l", "\x18\x0c", "--key ctrl+x,ctrl+l", mode)
     list_scenario(sh)
 
 print()

@@ -71,10 +71,10 @@ Open a new PowerShell window, then press **Ctrl+Shift+z**. The line you were typ
 **Choose your own keys**
 
 ```sh
-oops shell-init bash --key ctrl+x,ctrl+o --list-key alt+l
+oops shell-init bash --key ctrl+x,ctrl+l --list-key alt+l
 ```
 
-`--key` is the undo key, `--list-key` adds a second key that runs `oops list`. Write a chord as `ctrl+x`, `alt+z`, `ctrl+alt+x`; separate the keys of a sequence with a comma (`ctrl+x,ctrl+o`). Limits: a terminal cannot tell Shift+key from the plain key, so Shift chords (and the default Ctrl+Shift+z) work in PowerShell only; keys the terminal itself uses (Ctrl+C, Ctrl+Z, Ctrl+S, Ctrl+Q, and Enter/Tab/Backspace aliases) are refused with an explanation. `cmd.exe` has no key binding support, so it is not supported.
+`--key` is the undo key, `--list-key` adds a second key that runs `oops list`. Write a chord as `ctrl+x`, `alt+z`, `ctrl+alt+x`; separate the keys of a sequence with a comma (`ctrl+x,ctrl+o`). Limits: a terminal cannot tell Shift+key from the plain key, so Shift chords (and the default Ctrl+Shift+z) work in PowerShell only; keys the terminal driver may take for itself (Ctrl+C, Ctrl+Z, Ctrl+S, Ctrl+Q, and on macOS also Ctrl+O, Ctrl+Y, Ctrl+V, Ctrl+T, plus the Enter/Tab/Backspace aliases) are refused with an explanation, with or without Alt. `cmd.exe` has no key binding support, so it is not supported.
 
 To remove the shortcut, delete the block between `# >>> oops shell integration` and `# <<< oops shell integration <<<` in your profile. To change it, delete the block and run `oops shell-init` again.
 

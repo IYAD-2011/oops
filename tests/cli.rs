@@ -621,9 +621,9 @@ fn shell_init_prints_a_snippet_for_each_shell() {
         assert!(o.status.success(), "{shell}: {}", err(&o));
         assert!(out(&o).contains(needle), "{shell}: {}", out(&o));
     }
-    let o = s.oops(&["shell-init", "bash", "--key=ctrl+x,ctrl+o", "--list-key", "alt+l"]);
+    let o = s.oops(&["shell-init", "bash", "--key=ctrl+x,ctrl+l", "--list-key", "alt+l"]);
     assert!(o.status.success(), "{}", err(&o));
-    assert!(out(&o).contains("\\C-x\\C-o") && out(&o).contains("oops list"));
+    assert!(out(&o).contains("\\C-x\\C-l") && out(&o).contains("oops list"));
     // The command only prints: it never creates the oops data directory.
     assert!(!s.home.exists());
 }
@@ -637,6 +637,8 @@ fn shell_init_rejects_bad_input_with_exit_2() {
         vec!["shell-init", "bash", "zsh"],
         vec!["shell-init", "bash", "--key", "ctrl+shift+z"],
         vec!["shell-init", "bash", "--key", "ctrl+z"],
+        vec!["shell-init", "bash", "--key", "ctrl+x,ctrl+o"],
+        vec!["shell-init", "zsh", "--key", "ctrl+alt+z"],
         vec!["shell-init", "bash", "--key"],
         vec!["shell-init", "bash", "--bogus"],
         vec!["shell-init", "bash", "--key", "alt+z", "--list-key", "alt+z"],

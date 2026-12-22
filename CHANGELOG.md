@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- `oops shell-init <bash|zsh|powershell> [--key CHORD] [--list-key CHORD]` prints a snippet that binds a key to `oops` (undo), and optionally a second key to `oops list`. Defaults: Alt+z in bash and zsh, Ctrl+Shift+z in PowerShell. oops never edits your shell profile itself: you append the output where you want it. Keys a terminal cannot deliver (Shift chords in bash/zsh, Ctrl+C, Ctrl+Z, ...) are refused with an explanation. See "Keyboard shortcut" in the README.
+- `oops shell-init <bash|zsh|powershell> [--key CHORD] [--list-key CHORD]` prints a snippet that binds a key to `oops` (undo), and optionally a second key to `oops list`. Defaults: Alt+z in bash and zsh, Ctrl+Shift+z in PowerShell. oops never edits your shell profile itself: you append the output where you want it. Keys a terminal cannot reliably deliver (Shift chords in bash/zsh, Ctrl+C, Ctrl+Z, Ctrl+O, Ctrl+Y, Ctrl+V, Ctrl+T, ...) are refused with an explanation, also in `ctrl+alt+<key>` form. See "Keyboard shortcut" in the README.
 - `scripts/bump-version.js` updates `Cargo.toml` and `Cargo.lock` together, because CI builds with `--locked`.
 - `scripts/test-shell-integration.py` and a `shell-keys` CI job press the key binding inside real bash and zsh sessions running in a pseudo terminal.
 

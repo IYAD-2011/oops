@@ -4,7 +4,7 @@
 //! edits your shell profile by itself: you append the output where you want it.
 //!
 //! Chord syntax: `ctrl+x`, `alt+z`, `ctrl+alt+x`, `ctrl+shift+z` (PowerShell
-//! only); `,` separates the keys of a sequence: `ctrl+x,ctrl+o`.
+//! only); `,` separates the keys of a sequence: `ctrl+x,ctrl+l`.
 
 use crate::store::invalid;
 use std::io;
@@ -86,12 +86,17 @@ pub fn parse_chord(input: &str) -> Result<Vec<Key>, String> {
     Ok(keys)
 }
 
-/// Keys a terminal can never deliver to the shell, or that are already taken.
+/// Control keys the terminal driver may handle itself, so the shell never sees them
+/// (or sees something else), plus aliases of Enter/Tab/Backspace.
 fn reserved_ctrl(k: &str) -> Option<&'static str> {
     match k {
         "c" => Some("Ctrl+C interrupts the running program"),
         "z" => Some("Ctrl+Z suspends the running program (the terminal handles it, not the shell)"),
         "s" | "q" => Some("Ctrl+S / Ctrl+Q pause and resume terminal output"),
+        "o" => Some("macOS and BSD terminals take Ctrl+O for \"discard output\" before the shell sees it"),
+        "y" => Some("macOS and BSD terminals take Ctrl+Y for \"delayed suspend\""),
+        "v" => Some("terminals take Ctrl+V for \"quote next character\""),
+        "t" => Some("macOS and BSD terminals take Ctrl+T for a status request (SIGINFO)"),
         "m" => Some("Ctrl+M is the same key as Enter"),
         "i" => Some("Ctrl+I is the same key as Tab"),
         "j" => Some("Ctrl+J is the same key as Enter"),
@@ -113,20 +118,27 @@ fn validate(shell: Shell, keys: &[Key]) -> Result<(), String> {
         }
         if k.shift {
             return Err(format!(
-                "'{}': terminals cannot tell Shift+key from the plain key, so Shift chords only work in PowerShell. Use alt+<key> or a sequence such as ctrl+x,ctrl+o",
+                "'{}': terminals cannot tell Shift+key from the plain key, so Shift chords only work in PowerShell. Use alt+<key> or a sequence such as ctrl+x,ctrl+l",
                 k.label()
             ));
         }
         if k.is_fkey() {
             return Err(format!("'{}': function keys send different codes in different terminals; use alt+<key>", k.label()));
         }
-        if k.ctrl && !k.alt {
+        // Alt only adds an ESC byte in front: the control byte behind it is still
+        // seen by the terminal driver, so these checks apply to ctrl+alt+<key> too.
+        if k.ctrl {
             if !k.key.chars().all(|c| c.is_ascii_lowercase()) {
                 return Err(format!("'{}': ctrl+digit is not reliable in terminals; use a letter", k.label()));
             }
             if let Some(why) = reserved_ctrl(&k.key) {
                 return Err(format!("'{}' cannot be used: {why}", k.label()));
             }
+        }
+    }
+    if let [only] = keys {
+        if only.ctrl && !only.alt && only.key == "x" {
+            return Err("'Ctrl+x' alone would break every default Ctrl+X shortcut of the shell; use it as the first key of a sequence, e.g. ctrl+x,ctrl+l".into());
         }
     }
     Ok(())
@@ -355,13 +367,13 @@ mod tests {
     fn parses_modifiers_in_any_order_and_case() {
         let k = parse_chord("Shift+CTRL+Z").unwrap();
         assert_eq!(k, vec![Key { ctrl: true, alt: false, shift: true, key: "z".into() }]);
-        assert_eq!(parse_chord("ctrl+x, ctrl+o").unwrap().len(), 2);
+        assert_eq!(parse_chord("ctrl+x, ctrl+l").unwrap().len(), 2);
         assert_eq!(parse_chord("f5").unwrap()[0].key, "f5");
     }
 
     #[test]
     fn rejects_malformed_chords() {
-        for bad in ["", "ctrl+", "ctrl+zz", "foo+z", "ctrl+ctrl+z", "ctrl+x,,ctrl+o", "alt+f13", "alt+f0", "alt+-"] {
+        for bad in ["", "ctrl+", "ctrl+zz", "foo+z", "ctrl+ctrl+z", "ctrl+x,,ctrl+l", "alt+f13", "alt+f0", "alt+-"] {
             assert!(parse_chord(bad).is_err(), "{bad:?} should not parse");
         }
     }
@@ -380,12 +392,12 @@ mod tests {
 
     #[test]
     fn custom_keys_render_correctly() {
-        assert!(ok(Shell::Bash, Some("ctrl+x,ctrl+o"), None).contains(r#""\C-x\C-o""#));
+        assert!(ok(Shell::Bash, Some("ctrl+x,ctrl+l"), None).contains(r#""\C-x\C-l""#));
         assert!(ok(Shell::Bash, Some("ctrl+alt+u"), None).contains(r#""\e\C-u""#));
-        assert!(ok(Shell::Zsh, Some("ctrl+x,ctrl+o"), None).contains("'^X^O'"));
+        assert!(ok(Shell::Zsh, Some("ctrl+x,ctrl+l"), None).contains("'^X^L'"));
         assert!(ok(Shell::Zsh, Some("ctrl+alt+u"), None).contains("'^[^U'"));
         assert!(ok(Shell::PowerShell, Some("alt+1"), None).contains("-Chord 'Alt+D1'"));
-        assert!(ok(Shell::PowerShell, Some("ctrl+x,ctrl+o"), None).contains("-Chord 'Ctrl+x','Ctrl+o'"));
+        assert!(ok(Shell::PowerShell, Some("ctrl+x,ctrl+l"), None).contains("-Chord 'Ctrl+x','Ctrl+l'"));
         assert!(ok(Shell::PowerShell, Some("f9"), None).contains("-Chord 'F9'"));
     }
 
@@ -411,6 +423,17 @@ mod tests {
             assert!(err(shell, "f5").contains("needs ctrl or alt") || err(shell, "f5").contains("function keys"));
             assert!(err(shell, "alt+f5").contains("function keys"));
             assert!(err(shell, "ctrl+2").contains("digit"));
+            // Found by CI on macOS: its terminal driver swallows Ctrl+O before bash sees it.
+            assert!(err(shell, "ctrl+x,ctrl+o").contains("macOS"));
+            for k in ["ctrl+y", "ctrl+v", "ctrl+t"] {
+                assert!(err(shell, k).contains("terminal"), "{k}");
+            }
+            // The Alt prefix does not hide the control byte from the terminal driver.
+            assert!(err(shell, "ctrl+alt+z").contains("suspends"));
+            assert!(err(shell, "ctrl+alt+c").contains("interrupts"));
+            assert!(err(shell, "ctrl+x").contains("first key of a sequence"));
+            assert!(render(shell, Some("ctrl+x,ctrl+l"), None).is_ok());
+            assert!(render(shell, Some("ctrl+alt+u"), None).is_ok());
         }
         // PowerShell can tell all of those apart.
         assert!(render(Shell::PowerShell, Some("ctrl+z"), None).is_ok());
